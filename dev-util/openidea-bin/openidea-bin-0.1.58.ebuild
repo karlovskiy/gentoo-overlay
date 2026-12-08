@@ -3,49 +3,59 @@
 
 EAPI=8
 
-inherit unpacker xdg
+inherit optfeature unpacker xdg
 
-DESCRIPTION="OpenIDEA - The IDE you know, rebuilt in Rust (binary release)"
+MY_PN="OpenIDEA"
+
+DESCRIPTION="IntelliJ IDEA-style IDE in Rust with a Tauri/WebKitGTK frontend (binary)"
 HOMEPAGE="https://github.com/l0ng-ai/openidea"
-
-URL_PREFIX="https://github.com/l0ng-ai/openidea/releases/download/v${PV}/OpenIDEA_${PV}_"
 SRC_URI="
-	amd64? ( ${URL_PREFIX}amd64.deb -> ${P}_amd64.deb )
-	arm64? ( ${URL_PREFIX}arm64.deb -> ${P}_arm64.deb )
+	amd64? ( https://github.com/l0ng-ai/openidea/releases/download/v${PV}/${MY_PN}_${PV}_amd64.deb )
+	arm64? ( https://github.com/l0ng-ai/openidea/releases/download/v${PV}/${MY_PN}_${PV}_arm64.deb )
 "
-
 S="${WORKDIR}"
 
-LICENSE="Apache-2.0" # Verify against upstream repo (was set to GPL-3)
+LICENSE="Apache-2.0"
 SLOT="0"
 KEYWORDS="~amd64 ~arm64"
-IUSE=""
-
 RESTRICT="strip"
-QA_PREBUILT="
-	usr/bin/openidea
-	usr/lib*/OpenIDEA/*
-"
 
 RDEPEND="
-	sys-libs/glibc
 	dev-libs/glib:2
+	dev-libs/wayland
+	media-libs/gstreamer:1.0
+	net-libs/libsoup:3.0
+	net-libs/webkit-gtk:4.1[gstreamer]
 	sys-apps/dbus
+	sys-apps/xdg-desktop-portal
 	x11-libs/cairo
 	x11-libs/gdk-pixbuf:2
 	x11-libs/gtk+:3
-	dev-libs/libayatana-appindicator
-	net-libs/libsoup:3.0
-	net-libs/webkit-gtk:4.1[gstreamer]
-	media-libs/gstreamer:1.0
-	media-libs/gst-plugins-base:1.0
+	x11-misc/xdg-utils
 "
-DEPEND="${RDEPEND}"
+BDEPEND="$(unpacker_src_uri_depends)"
+
+QA_PREBUILT="*"
 
 src_unpack() {
-	unpacker_src_unpack
+	:
 }
 
 src_install() {
-	cp -av usr "${ED}/" || die
+	# Unpack the .deb straight into the image. The GStreamer plugin lands in
+	# /usr/lib/OpenIDEA, which Tauri resolves relative to the executable
+	# (<exe dir>/../lib/<productName>), so it must not move to $(get_libdir).
+	cd "${ED}" || die
+	unpacker
+}
+
+pkg_postinst() {
+	xdg_pkg_postinst
+
+	optfeature "file dialogs (XDG desktop portal backend)" \
+		sys-apps/xdg-desktop-portal-gtk sys-apps/xdg-desktop-portal-gnome \
+		kde-plasma/xdg-desktop-portal-kde gui-libs/xdg-desktop-portal-wlr
+
+	elog "The built-in updater tries to install a .deb via pkexec and does not"
+	elog "work on Gentoo. Update through your package manager instead."
 }
