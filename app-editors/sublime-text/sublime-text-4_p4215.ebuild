@@ -41,7 +41,7 @@ QA_PREBUILT="*"
 src_install() {
 	insinto /opt/${MY_PN}
 	doins -r Packages Lib Icon # /Icon is used at runtime by the application
-	doins changelog.txt libcrypto.so.1.1 libssl.so.1.1 libsqlite3.so libpython3.14.so.1.0 sublime_text.desktop
+	doins changelog.txt libcrypto.so.1.1 libcrypto.so.3 libssl.so.1.1 libssl.so.3 libsqlite3.so libpython3.14.so.1.0 sublime_text.desktop
 
 	# sublime_merge looks for /opt/sublime_text/sublime_text
 	exeinto /opt/${MY_PN}
